@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRACA$QUAD PVP Series - Overlay Versus Pro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Impact', 'Arial Black', sans-serif;
+        }
+
+        body {
+            background-color: #000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* VIDEOS DE FONDO VISIBLES */
+        .bg-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.9) contrast(1.1);
+            transition: opacity 0.8s ease;
+        }
+
+        #bgVideoIntro { 
+            z-index: 1; 
+            opacity: 1;
+        }
+        
+        #bgVideoVersus { 
+            z-index: 2; 
+            opacity: 0; 
+        }
+
+        /* Capa suave para resaltar los bordes sin tapar el fondo */
+        .lighting-overlay {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.4) 100%);
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        #sparksCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        /* INTRO NEÓN */
+        .intro-screen {
+            position: absolute;
+            z-index: 100;
+            display: flex;
+            flex-direction: column; /* Para alinear FRACA$QUAD y PVP SERIES en vertical */
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            animation: fadeOutIntro 0.5s ease-out forwards 2.2s;
+        }
+
+        .intro-title {
+            font-size: 8rem;
+            color: #ffffff;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            text-shadow: 
+                0 0 15px #ff0000, 
+                0 0 30px #ff0000, 
+                0 0 50px #ff0000, 
+                0 0 70px #ff0000;
+            opacity: 0;
+            animation: introPopIn 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 0.2s;
+            line-height: 1;
+        }
+
+        .intro-title span { 
+            color: #ff0000; 
+            text-shadow: 
+                0 0 15px #ffffff, 
+                0 0 30px #ff0000, 
+                0 0 50px #ff0000;
+        }
+
+        /* TEXTO "SERIES" PEQUEÑO DEBAJO DE BOLITO7 EN LA INTRO */
+        .intro-subtitle {
+            font-size: 2.2rem;
+            color: #ffffff;
+            letter-spacing: 14px;
+            text-transform: uppercase;
+            margin-top: 5px;
+            text-shadow: 
+                0 0 10px #ff0000, 
+                0 0 20px #ff0000, 
+                0 0 30px #ff0000;
+            opacity: 0;
+            animation: introPopIn 0.9s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 0.4s;
+        }
+
+        @keyframes introPopIn {
+            0% { opacity: 0; transform: scale(0.2); filter: blur(15px); }
+            70% { opacity: 1; transform: scale(1.1); filter: blur(0px); }
+            100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+        }
+
+        @keyframes fadeOutIntro {
+            to { opacity: 0; visibility: hidden; }
+        }
+
+        /* LAYOUT VERSUS */
+        .versus-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            width: 95%;
+            max-width: 1300px;
+            opacity: 0;
+            animation: showVersus 0.4s ease-in forwards 2.3s;
+        }
+
+        @keyframes showVersus { to { opacity: 1; } }
+
+        /* MARCOS DE JUGADOR */
+        .card-player {
+            position: relative;
+            flex: 1;
+            background: #000;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 
+                0 0 20px #ff0000, 
+                0 0 40px #cc0000, 
+                0 0 60px rgba(255, 0, 0, 0.8);
+        }
+
+        .card-player::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(
+                from 0deg,
+                rgba(255, 0, 0, 0.1) 0%,
+                #ff0000 25%,
+                rgba(255, 0, 0, 0.1) 50%,
+                #ff0000 75%,
+                rgba(255, 0, 0, 0.1) 100%
+            );
+            animation: laserBorder 2.5s linear infinite;
+            z-index: 1;
+        }
+
+        .card-player::after {
+            content: '';
+            position: absolute;
+            inset: 5px;
+            background: #080808;
+            border-radius: 8px;
+            z-index: 2;
+        }
+
+        @keyframes laserBorder {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card-left { animation: slideLeft 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards 2.4s; }
+        .card-right { animation: slideRight 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards 2.4s; }
+
+        @keyframes slideLeft {
+            from { opacity: 0; transform: translateX(-100px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideRight {
+            from { opacity: 0; transform: translateX(100px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* MEDIA JUGADOR */
+        .player-media-box {
+            width: 100%;
+            height: 250px;
+            border: 2px solid #ff0000;
+            box-shadow: 0 0 12px rgba(255, 0, 0, 0.8);
+            margin-bottom: 10px;
+            overflow: hidden;
+            background-color: #000;
+        }
+
+        .player-media-box img,
+        .player-media-box video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* NOMBRES Y TÍTULOS */
+        .player-header {
+            width: 100%;
+            background: rgba(15, 0, 0, 0.9);
+            border: 2px solid #ff0000;
+            color: #ffffff;
+            text-align: center;
+            padding: 8px 0;
+            font-size: 2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            text-shadow: 
+                0 0 10px #ff0000, 
+                0 0 20px #ff0000, 
+                0 0 30px #ff0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+        }
+
+        .player-desc-box {
+            width: 100%;
+            padding: 10px;
+            min-height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.75);
+            border: 1px solid rgba(255, 0, 0, 0.5);
+        }
+
+        .player-desc {
+            font-family: Arial, sans-serif;
+            font-size: 0.95rem;
+            color: #ffffff;
+            line-height: 1.3;
+            font-weight: bold;
+            white-space: pre-line;
+            text-shadow: 0 2px 4px #000;
+        }
+
+        /* SECCIÓN CENTRAL */
+        .center-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 320px;
+            opacity: 0;
+            animation: popCenter 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards 2.5s;
+        }
+
+        @keyframes popCenter {
+            from { opacity: 0; transform: scale(0.3); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .center-video-container {
+            width: 320px;
+            height: 240px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .center-video-canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 20px rgba(255, 0, 0, 1));
+        }
+
+        .vs-box {
+            font-size: 5.5rem;
+            font-weight: 900;
+            color: #ffffff;
+            font-style: italic;
+            text-shadow: 
+                0 0 15px #ff0000, 
+                0 0 30px #ff0000, 
+                0 0 50px #ff0000, 
+                0 0 70px #ff0000;
+            animation: vsExtremeMotion 2s ease-in-out infinite alternate;
+            margin: 5px 0;
+            line-height: 1;
+            display: inline-block;
+            transform-style: preserve-3d;
+        }
+
+        @keyframes vsExtremeMotion {
+            0% { transform: scale(0.95) rotateY(-15deg) rotateX(10deg) translateY(0px); }
+            50% { transform: scale(1.15) rotateY(15deg) rotateX(-10deg) translateY(-8px); }
+            100% { transform: scale(1.05) rotateY(-5deg) rotateX(5deg) translateY(5px); }
+        }
+
+        .series-title {
+            font-size: 1.25rem;
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+            text-shadow: 
+                0 0 10px #ff0000, 
+                0 0 20px #ff0000, 
+                0 0 30px #ff0000;
+            margin-top: 5px;
+            animation: slightSway 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes slightSway {
+            0% { transform: translateX(-4px) rotate(-1deg); }
+            100% { transform: translateX(4px) rotate(1deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <video class="bg-video" autoplay loop muted playsinline id="bgVideoIntro"></video>
+
+    <video class="bg-video" autoplay loop muted playsinline id="bgVideoVersus"></video>
+
+    <div class="lighting-overlay"></div>
+    <canvas id="sparksCanvas"></canvas>
+
+    <div class="intro-screen">
+        <h1 class="intro-title">VARKEN</span>  </span>ESPORT</span></h1>
+        <div class="intro-subtitle">COORPORATION</div>
+    </div>
+
+    <div class="versus-container">
+        <div class="card-player card-left">
+            <div class="card-content">
+                <div id="p1-media-box" class="player-media-box"></div>
+                <div id="p1-name" class="player-header"></div>
+                <div class="player-desc-box">
+                    <p id="p1-desc" class="player-desc"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="center-section">
+            <div class="center-video-container">
+                <video id="centerVideoSource" autoplay loop muted playsinline crossorigin="anonymous" style="display:none;"></video>
+                <canvas id="centerVideoCanvas" class="center-video-canvas"></canvas>
+            </div>
+            <div class="vs-box">VS</div>
+            <div id="series-title" class="series-title"></div>
+        </div>
+
+        <div class="card-player card-right">
+            <div class="card-content">
+                <div id="p2-media-box" class="player-media-box"></div>
+                <div id="p2-name" class="player-header"></div>
+                <div class="player-desc-box">
+                    <p id="p2-desc" class="player-desc"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CONFIGURACION = {
+            tituloCentral: "FRACA$QUAD PVP SERIES",
+
+            // 1. FONDO DE LA INTRO (donde sale Bolito7 SERIES):
+            linkVideoIntro: "https://files.catbox.moe/95r89x.mp4", 
+
+            // 2. FONDO DE LA PANTALLA DE VERSUS:
+            linkVideoVersus: "https://files.catbox.moe/ekyy96.mp4", 
+
+            // Logo central animado
+            linkVideoCentral: "https://files.catbox.moe/xvogyx.MP4",
+
+            jugador1: {
+                nombre: "Bolito7",
+                descripcion: "Bolo domina esto hay nomas",
+                tipoMedia: "imagen",
+                mediaUrl: "https://files.catbox.moe/aeb4zv.jpeg"
+            },
+
+            jugador2: {
+                nombre: "Werko 35",
+                descripcion: "soy el que nalguea a nando",
+                tipoMedia: "video",
+                mediaUrl: "https://files.catbox.moe/1h5th8.mp4"
+            }
+        };
+
+        // Asignar fuentes de videos de fondo
+        const videoIntroElem = document.getElementById('bgVideoIntro');
+        const videoVersusElem = document.getElementById('bgVideoVersus');
+
+        videoIntroElem.src = CONFIGURACION.linkVideoIntro;
+        videoVersusElem.src = CONFIGURACION.linkVideoVersus;
+
+        // Transición suave del fondo Intro al fondo Versus
+        setTimeout(() => {
+            videoVersusElem.style.opacity = "1";
+            videoIntroElem.style.opacity = "0";
+        }, 2200);
+
+        function cargarMediaJugador(containerId, jugadorData) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            if (jugadorData.tipoMedia === "video") {
+                const videoElem = document.createElement('video');
+                videoElem.src = jugadorData.mediaUrl;
+                videoElem.autoplay = true;
+                videoElem.loop = true;
+                videoElem.muted = true;
+                videoElem.playsInline = true;
+                container.appendChild(videoElem);
+            } else {
+                const imgElem = document.createElement('img');
+                imgElem.src = jugadorData.mediaUrl;
+                imgElem.alt = jugadorData.nombre;
+                container.appendChild(imgElem);
+            }
+        }
+
+        document.getElementById('series-title').innerText = CONFIGURACION.tituloCentral;
+
+        // Carga de datos de los jugadores
+        document.getElementById('p1-name').innerText = CONFIGURACION.jugador1.nombre;
+        document.getElementById('p1-desc').innerText = CONFIGURACION.jugador1.descripcion;
+        cargarMediaJugador('p1-media-box', CONFIGURACION.jugador1);
+
+        document.getElementById('p2-name').innerText = CONFIGURACION.jugador2.nombre;
+        document.getElementById('p2-desc').innerText = CONFIGURACION.jugador2.descripcion;
+        cargarMediaJugador('p2-media-box', CONFIGURACION.jugador2);
+
+        // PROCESADOR DE CHROMA KEY PARA EL LOGO CENTRAL
+        const centerVideo = document.getElementById('centerVideoSource');
+        const centerCanvas = document.getElementById('centerVideoCanvas');
+        const centerCtx = centerCanvas.getContext('2d', { willReadFrequently: true });
+
+        centerVideo.src = CONFIGURACION.linkVideoCentral;
+        centerVideo.load();
+
+        function iniciarVideoCentral() {
+            centerVideo.play().then(() => {
+                requestAnimationFrame(procesarChromaKey);
+            }).catch(err => {
+                console.log("Esperando interacción para reproducir el video...", err);
+            });
+        }
+
+        function procesarChromaKey() {
+            if (!centerVideo.paused && !centerVideo.ended) {
+                const vw = centerVideo.videoWidth;
+                const vh = centerVideo.videoHeight;
+
+                if (vw > 0 && vh > 0) {
+                    const cropTop = Math.floor(vh * 0.18);
+                    const cropBottom = Math.floor(vh * 0.05);
+                    const croppedHeight = vh - cropTop - cropBottom;
+
+                    if (centerCanvas.width !== vw || centerCanvas.height !== croppedHeight) {
+                        centerCanvas.width = vw;
+                        centerCanvas.height = croppedHeight;
+                    }
+
+                    centerCtx.clearRect(0, 0, centerCanvas.width, centerCanvas.height);
+
+                    centerCtx.drawImage(
+                        centerVideo, 
+                        0, cropTop, vw, croppedHeight, 
+                        0, 0, centerCanvas.width, centerCanvas.height
+                    );
+
+                    let frame = centerCtx.getImageData(0, 0, centerCanvas.width, centerCanvas.height);
+                    let data = frame.data;
+                    let l = data.length / 4;
+
+                    for (let i = 0; i < l; i++) {
+                        let r = data[i * 4 + 0];
+                        let g = data[i * 4 + 1];
+                        let b = data[i * 4 + 2];
+
+                        if ((g > 65 && g > r * 1.15 && g > b * 1.15) || (r < 15 && g < 15 && b < 15)) {
+                            data[i * 4 + 3] = 0;
+                        }
+                    }
+                    centerCtx.putImageData(frame, 0, 0);
+                }
+            }
+            requestAnimationFrame(procesarChromaKey);
+        }
+
+        centerVideo.addEventListener('loadedmetadata', iniciarVideoCentral);
+        centerVideo.addEventListener('play', () => {
+            requestAnimationFrame(procesarChromaKey);
+        });
+
+        window.addEventListener('click', () => {
+            if (centerVideo.paused) {
+                centerVideo.play();
+            }
+        });
+
+        // EFECTO DE CHISPAS
+        const canvas = document.getElementById('sparksCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + Math.random() * 100;
+                this.size = Math.random() * 3 + 1;
+                this.speedY = Math.random() * 2 + 1;
+                this.speedX = (Math.random() - 0.5) * 1.5;
+                this.opacity = Math.random() * 0.8 + 0.2;
+            }
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                if (this.y < -10) this.reset();
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, ${Math.floor(Math.random() * 50)}, 0, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 70; i++) particles.push(new Particle());
+
+        function animateSparks() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animateSparks);
+        }
+        animateSparks();
+    </script>
+</body>
+</html>
